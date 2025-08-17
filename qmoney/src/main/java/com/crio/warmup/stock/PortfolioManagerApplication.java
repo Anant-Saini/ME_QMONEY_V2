@@ -24,12 +24,17 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.logging.log4j.ThreadContext;
 import org.apache.logging.log4j.core.net.SocketPerformancePreferences;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.RequestEntity;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestTemplate;
 
 
 public class PortfolioManagerApplication {
+
+  /* -------------------------------------- Milestone 1 ---------------------------------------------------------------------------------- */
 
   public static List<String> mainReadFile(String[] args) throws IOException, URISyntaxException {
     File tradesFile = resolveFileFromResources(args[0]);
@@ -71,23 +76,9 @@ public class PortfolioManagerApplication {
         toStringOfObjectMapper, functionNameFromTestFileInStackTrace,
         lineNumberFromTestFileInStackTrace});
   }
-  // Note:
-  // 1. You may need to copy relevant code from #mainReadQuotes to parse the Json.
-  // 2. Remember to get the latest quotes from Tiingo API.
 
-  // TODO: CRIO_TASK_MODULE_REST_API
-  //  Find out the closing price of each stock on the end_date and return the list
-  //  of all symbols in ascending order by its close value on end date.
+  /* ------------------------------------------------- Milestone 2 ------------------------------------------------------------------- */
 
-  // Note:
-  // 1. You may have to register on Tiingo to get the api_token.
-  // 2. Look at args parameter and the module instructions carefully.
-  // 2. You can copy relevant code from #mainReadFile to parse the Json.
-  // 3. Use RestTemplate#getForObject in order to call the API,
-  //    and deserialize the results in List<Candle>
-
-  // Note:
-  // Remember to confirm that you are getting same results for annualized returns as in Module 3.
   public static List<String> mainReadQuotes(String[] args) throws IOException, URISyntaxException {
      
     List<TotalReturnsDto> totalReturnsDtos = returnTRDListFromSymbolList(readTradesFromJson(args[0]), LocalDate.parse(args[1]));
@@ -159,7 +150,8 @@ public class PortfolioManagerApplication {
     return "0e6fec80a31016786ffd7687f1623e4439574d8d";
 
   }
-
+  /* ------------------------------------- Milestone 3 --------------------------------------------------------------------------- */
+  
   // TODO: CRIO_TASK_MODULE_CALCULATIONS
   //  Now that you have the list of PortfolioTrade and their data, calculate annualized returns
   //  for the stocks provided in the Json.
@@ -177,22 +169,55 @@ public class PortfolioManagerApplication {
   //  Ensure all tests are passing using below command
   //  ./gradlew test --tests ModuleThreeRefactorTest
   static Double getOpeningPriceOnStartDate(List<Candle> candles) {
-     return 0.0;
+     
+    return candles.size() != 0 ? candles.get(0).getOpen() : 0.0;
   }
+     
 
 
   public static Double getClosingPriceOnEndDate(List<Candle> candles) {
-     return 0.0;
+
+     return candles.size() != 0 ? candles.get(candles.size()-1).getClose() : 0.0;
   }
 
 
   public static List<Candle> fetchCandles(PortfolioTrade trade, LocalDate endDate, String token) {
-     return Collections.emptyList();
+
+      RestTemplate restTemplate = new RestTemplate();
+
+      if(trade.getPurchaseDate().isAfter(endDate))
+        throw new RuntimeException("The endDate is before the stock purchase date!");
+      ParameterizedTypeReference<List<TiingoCandle>> responseType = new ParameterizedTypeReference<List<TiingoCandle>>() {};
+      List<TiingoCandle> candles = restTemplate.exchange(
+        prepareUrl(trade, endDate, getToken()), 
+        HttpMethod.GET, 
+        null, 
+        responseType
+        ).getBody();
+
+      List<Candle> candlesList = new ArrayList<>(candles);
+      return candlesList;
   }
 
   public static List<AnnualizedReturn> mainCalculateSingleReturn(String[] args)
       throws IOException, URISyntaxException {
-     return Collections.emptyList();
+
+      String filename = args[0];
+      LocalDate endDate = LocalDate.parse(args[1]);
+      //List<AnnualizedReturn> list = new ArrayList<>();
+
+      // for(PortfolioTrade tr : readTradesFromJson(filename)) {
+      //   List<Candle> candlesForTrade = fetchCandles(tr, endDate, getToken());
+      //   list.add(calculateAnnualizedReturns(endDate, tr, getOpeningPriceOnStartDate(candlesForTrade), getClosingPriceOnEndDate(candlesForTrade)));
+      // }
+
+      return readTradesFromJson(filename).stream().map( (tr) -> {
+        List<Candle> candlesForTrade = fetchCandles(tr, endDate, getToken());
+        return calculateAnnualizedReturns(endDate, tr, getOpeningPriceOnStartDate(candlesForTrade), getClosingPriceOnEndDate(candlesForTrade));
+      }).sorted(Comparator.comparingDouble(AnnualizedReturn::getAnnualizedReturn).reversed()).collect(Collectors.toList());
+
+        
+     //return list.stream().sorted(Comparator.comparingDouble(AnnualizedReturn::getAnnualizedReturn).reversed()).collect(Collectors.toList());
   }
 
   // TODO: CRIO_TASK_MODULE_CALCULATIONS
@@ -209,7 +234,14 @@ public class PortfolioManagerApplication {
 
   public static AnnualizedReturn calculateAnnualizedReturns(LocalDate endDate,
       PortfolioTrade trade, Double buyPrice, Double sellPrice) {
-      return new AnnualizedReturn("", 0.0, 0.0);
+
+      if(trade.getPurchaseDate().isAfter(endDate))
+        throw new RuntimeException("End date is before the stock purchase date!");
+      Double totalReturns = (sellPrice - buyPrice)/buyPrice;
+      Double numOfYears = trade.getPurchaseDate().until(endDate, ChronoUnit.DAYS) / 365.25;
+      Double annualizedReturns = Math.pow((sellPrice/buyPrice), (1/numOfYears)) - 1;
+        
+      return new AnnualizedReturn(trade.getSymbol(), annualizedReturns, totalReturns);
   }
 
   public static void main(String[] args) throws Exception {
