@@ -204,21 +204,13 @@ public class PortfolioManagerApplication {
 
       String filename = args[0];
       LocalDate endDate = LocalDate.parse(args[1]);
-      //List<AnnualizedReturn> list = new ArrayList<>();
-
-      // for(PortfolioTrade tr : readTradesFromJson(filename)) {
-      //   List<Candle> candlesForTrade = fetchCandles(tr, endDate, getToken());
-      //   list.add(calculateAnnualizedReturns(endDate, tr, getOpeningPriceOnStartDate(candlesForTrade), getClosingPriceOnEndDate(candlesForTrade)));
-      // }
 
       return readTradesFromJson(filename).stream().map( (tr) -> {
         List<Candle> candlesForTrade = fetchCandles(tr, endDate, getToken());
         return calculateAnnualizedReturns(endDate, tr, getOpeningPriceOnStartDate(candlesForTrade), getClosingPriceOnEndDate(candlesForTrade));
       }).sorted(Comparator.comparingDouble(AnnualizedReturn::getAnnualizedReturn).reversed()).collect(Collectors.toList());
 
-        
-     //return list.stream().sorted(Comparator.comparingDouble(AnnualizedReturn::getAnnualizedReturn).reversed()).collect(Collectors.toList());
-  }
+    }
 
   // TODO: CRIO_TASK_MODULE_CALCULATIONS
   //  Return the populated list of AnnualizedReturn for all stocks.
