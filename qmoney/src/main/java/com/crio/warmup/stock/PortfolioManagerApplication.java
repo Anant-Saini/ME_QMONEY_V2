@@ -247,8 +247,7 @@ public class PortfolioManagerApplication {
   // Note:
   // Remember to confirm that you are getting same results for annualized returns as in Module 3.
 
-  public static List<AnnualizedReturn> mainCalculateReturnsAfterRefactor(String[] args)
-      throws Exception {
+  public static List<AnnualizedReturn> mainCalculateReturnsAfterRefactor(String[] args) throws Exception {
        String file = args[0];
        LocalDate endDate = LocalDate.parse(args[1]);
        List<PortfolioTrade> portfolioTrades = readTradesFromJson(file);
