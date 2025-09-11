@@ -33,6 +33,7 @@ public class PortfolioManagerImpl implements PortfolioManager {
   private String apiToken = "0e6fec80a31016786ffd7687f1623e4439574d8d";
 
 
+
   // Caution: Do not delete or modify the constructor, or else your build will break!
   // This is absolutely necessary for backward compatibility
   protected PortfolioManagerImpl(RestTemplate restTemplate) {
@@ -97,8 +98,6 @@ public class PortfolioManagerImpl implements PortfolioManager {
         
       return new AnnualizedReturn(trade.getSymbol(), annualizedReturns, totalReturns);
   }
-
-
 
   private Comparator<AnnualizedReturn> getComparator() {
     return Comparator.comparing(AnnualizedReturn::getAnnualizedReturn).reversed();

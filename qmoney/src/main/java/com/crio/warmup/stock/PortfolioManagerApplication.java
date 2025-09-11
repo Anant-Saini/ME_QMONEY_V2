@@ -163,9 +163,6 @@ public class PortfolioManagerApplication {
   // 1. You may need to copy relevant code from #mainReadQuotes to parse the Json.
   // 2. Remember to get the latest quotes from Tiingo API.
 
-
-
-
   // TODO:
   //  Ensure all tests are passing using below command
   //  ./gradlew test --tests ModuleThreeRefactorTest
@@ -255,12 +252,11 @@ public class PortfolioManagerApplication {
        return portfolioManager.calculateAnnualizedReturn(portfolioTrades, endDate);
   }
 
-
   public static void main(String[] args) throws Exception {
     Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionHandler());
     ThreadContext.put("runId", UUID.randomUUID().toString());
 
-    printJsonObject(mainCalculateReturnsAfterRefactor(args));
   }
+
 }
 
