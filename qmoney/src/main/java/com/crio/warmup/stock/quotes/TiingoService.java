@@ -13,9 +13,19 @@ import org.springframework.web.client.RestTemplate;
 
 public class TiingoService implements StockQuotesService {
 
+  private RestTemplate restTemplate;
+  private String apiToken = "0e6fec80a31016786ffd7687f1623e4439574d8d";
+  private static ObjectMapper objectMapper = new ObjectMapper();
+
+  static {
+    
+    objectMapper.registerModule(new JavaTimeModule());
+
+  }
 
   protected TiingoService(RestTemplate restTemplate) {
     this.restTemplate = restTemplate;
+    
   }
 
 
@@ -26,11 +36,27 @@ public class TiingoService implements StockQuotesService {
   // 1. You can move the code from PortfolioManagerImpl#getStockQuote inside newly created method.
   // 2. Run the tests using command below and make sure it passes.
   //    ./gradlew test --tests TiingoServiceTest
+  @Override
+  public List<Candle> getStockQuote(String symbol, LocalDate from, LocalDate to) throws JsonProcessingException {
+
+      String tiingoResponse = restTemplate.getForObject(buildUri(symbol, from, to), String.class);
+
+      TiingoCandle[] candles = objectMapper.readValue(tiingoResponse, TiingoCandle[].class);
+
+      List<Candle> candlesList = Arrays.asList(candles);
+      return candlesList;
+  }
+  
 
 
   //CHECKSTYLE:OFF
 
   // TODO: CRIO_TASK_MODULE_ADDITIONAL_REFACTOR
   //  Write a method to create appropriate url to call the Tiingo API.
+  private String buildUri(String symbol, LocalDate startDate, LocalDate endDate) {
+    String uriTemplate = "https://api.tiingo.com/tiingo/daily/"+symbol+"/prices?startDate="+startDate.toString()+"&endDate="+endDate.toString()+"&token="+apiToken;
+
+   return uriTemplate;
+  }
 
 }

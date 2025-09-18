@@ -31,6 +31,7 @@ public class PortfolioManagerImpl implements PortfolioManager {
 
   private RestTemplate restTemplate;
   private String apiToken = "0e6fec80a31016786ffd7687f1623e4439574d8d";
+  private StockQuotesService stockQuoteService;
 
 
 
@@ -38,6 +39,10 @@ public class PortfolioManagerImpl implements PortfolioManager {
   // This is absolutely necessary for backward compatibility
   protected PortfolioManagerImpl(RestTemplate restTemplate) {
     this.restTemplate = restTemplate;
+  }
+
+  protected PortfolioManagerImpl(StockQuotesService stockQuoteService) {
+    this.stockQuoteService = stockQuoteService;
   }
 
 
@@ -66,7 +71,7 @@ public class PortfolioManagerImpl implements PortfolioManager {
   private AnnualizedReturn extracted(LocalDate endDate, PortfolioTrade tr) {
     List<Candle> candlesForTrade;
     try {
-      candlesForTrade = getStockQuote(tr.getSymbol(), tr.getPurchaseDate(), endDate);
+      candlesForTrade = stockQuoteService.getStockQuote(tr.getSymbol(), tr.getPurchaseDate(), endDate);
       return calculateAnnualizedReturns(endDate, tr, getOpeningPriceOnStartDate(candlesForTrade), getClosingPriceOnEndDate(candlesForTrade));
       
     } catch (JsonProcessingException e) {
@@ -103,10 +108,6 @@ public class PortfolioManagerImpl implements PortfolioManager {
     return Comparator.comparing(AnnualizedReturn::getAnnualizedReturn).reversed();
   }
 
-  private String getApiToken() {
-    return this.apiToken;
-  }
-
   //CHECKSTYLE:OFF
 
   // TODO: CRIO_TASK_MODULE_REFACTOR
@@ -126,6 +127,10 @@ public class PortfolioManagerImpl implements PortfolioManager {
 
       List<Candle> candlesList = new ArrayList<>(candles);
       return candlesList;
+  }
+
+  private String getApiToken() {
+    return this.apiToken;
   }
 
   protected String buildUri(String symbol, LocalDate startDate, LocalDate endDate) {

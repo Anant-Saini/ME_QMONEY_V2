@@ -23,7 +23,17 @@ public enum StockQuoteServiceFactory {
   //  ./gradlew test --tests StockQuoteServiceFactory
 
   public StockQuotesService getService(String provider,  RestTemplate restTemplate) {
+    
+    if(provider != null) {
 
-     return null;
+      if(provider.equalsIgnoreCase("tiingo"))
+      return new TiingoService(restTemplate);
+      else
+      return new AlphavantageService(restTemplate);
+
+    }
+
+    return new AlphavantageService(restTemplate);
+     
   }
 }

@@ -5,7 +5,8 @@ import com.crio.warmup.stock.quotes.StockQuotesService;
 import org.springframework.web.client.RestTemplate;
 
 public class PortfolioManagerFactory {
-
+  
+  @Deprecated
   public static PortfolioManager getPortfolioManager(RestTemplate restTemplate) {
 
     return new PortfolioManagerImpl(restTemplate);
@@ -22,8 +23,8 @@ public class PortfolioManagerFactory {
   //       ./gradlew test --tests PortfolioManagerFactory
 
 
-  public static PortfolioManager getPortfolioManager(String provider,RestTemplate restTemplate) {
-     return null;
+  public static PortfolioManager getPortfolioManager(String provider, RestTemplate restTemplate) {
+     return new PortfolioManagerImpl(StockQuoteServiceFactory.INSTANCE.getService(provider, restTemplate));
   }
 
 }

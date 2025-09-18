@@ -3,7 +3,7 @@ package com.crio.warmup.stock.quotes;
 
 import static java.time.temporal.ChronoUnit.DAYS;
 import static java.time.temporal.ChronoUnit.SECONDS;
-
+import com.crio.warmup.stock.dto.AlphavantageCandle;
 import com.crio.warmup.stock.dto.AlphavantageDailyResponse;
 import com.crio.warmup.stock.dto.Candle;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -16,6 +16,22 @@ import java.util.stream.Collectors;
 import org.springframework.web.client.RestTemplate;
 
 public class AlphavantageService implements StockQuotesService {
+
+  private RestTemplate restTemplate;
+  private String apiToken = "U662NJ2YY6E3XODH";
+  private static ObjectMapper objectMapper = new ObjectMapper();
+
+  static {
+    
+    objectMapper.registerModule(new JavaTimeModule());
+
+  }
+
+  protected AlphavantageService(RestTemplate restTemplate) {
+    this.restTemplate = restTemplate;
+    
+  }
+
 
   // TODO: CRIO_TASK_MODULE_ADDITIONAL_REFACTOR
   //  Implement the StockQuoteService interface as per the contracts. Call Alphavantage service
@@ -45,5 +61,36 @@ public class AlphavantageService implements StockQuotesService {
   //     be using configurations provided in the {@link @application.properties}.
   //  2. Use this method in #getStockQuote.
 
-}
+  @Override
+  public List<Candle> getStockQuote(String symbol, LocalDate from, LocalDate to)
+      throws JsonProcessingException {
+    // TODO Auto-generated method stub
+    if(from.isAfter(to))
+     throw new RuntimeException("StartDate is after the EndDate, hence throwing Runtime Exception!");
 
+    String alphaVantageResponse = restTemplate.getForObject( buildUri(symbol), String.class);
+
+    AlphavantageDailyResponse alphaDailyResponse = objectMapper.readValue(alphaVantageResponse, AlphavantageDailyResponse.class);
+
+    List<Candle> result = alphaDailyResponse.getCandles().entrySet().stream()
+    .filter( (entry) -> !entry.getKey().isBefore(from) && !entry.getKey().isAfter(to) ) 
+    .map(
+      (entry) -> {
+        AlphavantageCandle candle = entry.getValue();
+        candle.setDate(entry.getKey());
+        return candle;
+    })
+    .sorted(Comparator.comparing(AlphavantageCandle::getDate))
+    .collect(Collectors.toList());
+
+    return result;
+
+  }
+  
+  private String buildUri(String symbol) {
+    String uriTemplate = "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol="+symbol+"&outputsize=full&apikey="+apiToken;
+
+   return uriTemplate;
+  }
+
+}
