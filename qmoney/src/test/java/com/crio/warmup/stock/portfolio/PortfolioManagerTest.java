@@ -79,7 +79,6 @@ class PortfolioManagerTest {
       + "\"adjLow\":97.4807376477,\"adjOpen\":98.259164644,\"adjVolume\":44060620,\"divCash"
       + "\":0.0,\"splitFactor\":1.0}]";
 
-
   @Test
   public void calculateExtrapolatedAnnualizedReturn()
       throws Exception {
@@ -126,6 +125,7 @@ class PortfolioManagerTest {
     Assertions.assertEquals(Arrays.asList(new String[]{"AAPL", "MSFT", "GOOGL"}), symbols);
 
   }
+
 
   private List<TiingoCandle> getCandles(String responseText) throws JsonProcessingException {
     ObjectMapper mapper = new ObjectMapper();
