@@ -69,6 +69,7 @@ public class AlphavantageService implements StockQuotesService {
      throw new RuntimeException("StartDate is after the EndDate, hence throwing Runtime Exception!");
 
     String alphaVantageResponse = restTemplate.getForObject( buildUri(symbol), String.class);
+    System.out.println(alphaVantageResponse);
 
     AlphavantageDailyResponse alphaDailyResponse = objectMapper.readValue(alphaVantageResponse, AlphavantageDailyResponse.class);
 
