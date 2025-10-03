@@ -64,26 +64,33 @@ public class AlphavantageService implements StockQuotesService {
 
   @Override
   public List<Candle> getStockQuote(String symbol, LocalDate from, LocalDate to)
-      throws JsonProcessingException {
+      throws JsonProcessingException, StockQuoteServiceException {
     // TODO Auto-generated method stub
     if(from.isAfter(to))
      throw new RuntimeException("StartDate is after the EndDate, hence throwing Runtime Exception!");
 
-    String alphaVantageResponse = restTemplate.getForObject( buildUri(symbol), String.class);
-    System.out.println(alphaVantageResponse);
+    List<Candle> result = null;
 
-    AlphavantageDailyResponse alphaDailyResponse = objectMapper.readValue(alphaVantageResponse, AlphavantageDailyResponse.class);
+    try {
 
-    List<Candle> result = alphaDailyResponse.getCandles().entrySet().stream()
-    .filter( (entry) -> !entry.getKey().isBefore(from) && !entry.getKey().isAfter(to) ) 
-    .map(
-      (entry) -> {
-        AlphavantageCandle candle = entry.getValue();
-        candle.setDate(entry.getKey());
-        return candle;
-    })
-    .sorted(Comparator.comparing(AlphavantageCandle::getDate))
-    .collect(Collectors.toList());
+      String alphaVantageResponse = restTemplate.getForObject( buildUri(symbol), String.class);
+
+      AlphavantageDailyResponse alphaDailyResponse = objectMapper.readValue(alphaVantageResponse, AlphavantageDailyResponse.class);
+
+      result = alphaDailyResponse.getCandles().entrySet().stream()
+      .filter( (entry) -> !entry.getKey().isBefore(from) && !entry.getKey().isAfter(to) ) 
+      .map(
+        (entry) -> {
+          AlphavantageCandle candle = entry.getValue();
+          candle.setDate(entry.getKey());
+          return candle;
+      })
+      .sorted(Comparator.comparing(AlphavantageCandle::getDate))
+      .collect(Collectors.toList());
+
+    } catch(NullPointerException e) {
+      throw new StockQuoteServiceException("Invalid Response from Alphavantage API", e.getCause());
+    }
 
     return result;
 

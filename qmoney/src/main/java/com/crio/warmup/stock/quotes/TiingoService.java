@@ -38,14 +38,24 @@ public class TiingoService implements StockQuotesService {
   // 2. Run the tests using command below and make sure it passes.
   //    ./gradlew test --tests TiingoServiceTest
   @Override
-  public List<Candle> getStockQuote(String symbol, LocalDate from, LocalDate to) throws JsonProcessingException {
+  public List<Candle> getStockQuote(String symbol, LocalDate from, LocalDate to) throws JsonProcessingException, StockQuoteServiceException {
+    
+    List<Candle> candlesList = null;
+
+    try {
 
       String tiingoResponse = restTemplate.getForObject(buildUri(symbol, from, to), String.class);
 
       TiingoCandle[] candles = objectMapper.readValue(tiingoResponse, TiingoCandle[].class);
 
-      List<Candle> candlesList = Arrays.asList(candles);
-      return candlesList;
+      candlesList = Arrays.asList(candles);
+
+    } catch(NullPointerException e) {
+
+      throw new StockQuoteServiceException("Invalid Response from Tiingo API", e.getCause());
+    }
+
+    return candlesList;
   }
   
 

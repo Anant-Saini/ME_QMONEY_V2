@@ -61,15 +61,20 @@ public class PortfolioManagerImpl implements PortfolioManager {
   //CHECKSTYLE:OFF
 
   @Override
-  public List<AnnualizedReturn> calculateAnnualizedReturn(List<PortfolioTrade> portfolioTrades, LocalDate endDate) {
+  public List<AnnualizedReturn> calculateAnnualizedReturn(List<PortfolioTrade> portfolioTrades, LocalDate endDate) throws StockQuoteServiceException {
+    
+    List<AnnualizedReturn> annualizedReturnsList = new ArrayList<>();
 
-    return portfolioTrades.stream().map( (tr) -> extracted(endDate, tr)).sorted(getComparator()).collect(Collectors.toList());
+    for(PortfolioTrade tr: portfolioTrades) {
+      annualizedReturnsList.add(extracted(endDate, tr));
+    }
 
+    return annualizedReturnsList.stream().sorted(getComparator()).collect(Collectors.toList());
 
   }
 
 
-  private AnnualizedReturn extracted(LocalDate endDate, PortfolioTrade tr) {
+  private AnnualizedReturn extracted(LocalDate endDate, PortfolioTrade tr) throws StockQuoteServiceException {
     List<Candle> candlesForTrade;
     try {
       candlesForTrade = stockQuoteService.getStockQuote(tr.getSymbol(), tr.getPurchaseDate(), endDate);
