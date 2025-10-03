@@ -93,7 +93,6 @@ public class AlphavantageService implements StockQuotesService {
     }
 
     return result;
-
   }
   
   private String buildUri(String symbol) {
