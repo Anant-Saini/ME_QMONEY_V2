@@ -73,7 +73,39 @@ public class PortfolioManagerImpl implements PortfolioManager {
     return annualizedReturnsList.stream().sorted(getComparator()).collect(Collectors.toList());
 
   }
+  
+  @Override
+  public List<AnnualizedReturn> calculateAnnualizedReturnParallel(List<PortfolioTrade> portfolioTrades, LocalDate endDate, int numThreads) throws InterruptedException, StockQuoteServiceException {
 
+    ExecutorService threadPool = Executors.newFixedThreadPool(numThreads);
+    List<Future<AnnualizedReturn>> futures = new ArrayList<>();
+    List<AnnualizedReturn> annualizedReturnsList = new ArrayList<>();
+
+    for(PortfolioTrade tr: portfolioTrades) {
+      Future<AnnualizedReturn> annualizedReturnFuture = threadPool.submit(() -> extracted(endDate, tr));
+      futures.add(annualizedReturnFuture);
+    }
+
+    for(Future<AnnualizedReturn> future: futures) {
+      
+      try {
+
+        annualizedReturnsList.add(future.get());
+
+      } catch(ExecutionException e) {
+
+        Throwable cause = e.getCause();
+        throw new StockQuoteServiceException("Exception Occured in Stock Quote Service API:", cause);
+
+      } catch(InterruptedException e) {
+
+        throw e;
+      }
+    }
+    threadPool.shutdown();
+    return annualizedReturnsList.stream().sorted(getComparator()).collect(Collectors.toList());
+    
+  }
 
   private AnnualizedReturn extracted(LocalDate endDate, PortfolioTrade tr) throws StockQuoteServiceException {
     List<Candle> candlesForTrade;
